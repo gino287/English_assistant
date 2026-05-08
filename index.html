@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英文單字複習系統</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --primary: #4f6ef7;
+    --primary-dark: #3a57d6;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Layout */
+  .page { display: none; max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+  .page.active { display: block; }
+
+  /* Nav */
+  nav { background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  nav .inner { max-width: 860px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 8px; height: 52px; }
+  nav .logo { font-weight: 700; font-size: 1.1rem; color: var(--primary); margin-right: 16px; }
+  nav button { background: none; border: none; cursor: pointer; padding: 6px 12px; border-radius: 8px; color: var(--muted); font-size: .9rem; transition: background .15s, color .15s; }
+  nav button:hover, nav button.active { background: #eef1ff; color: var(--primary); font-weight: 600; }
+
+  /* Cards */
+  .card { background: var(--card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); }
+  .card + .card { margin-top: 16px; }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); padding: 16px 20px; border: 1px solid var(--border); text-align: center; }
+  .stat-card .num { font-size: 2rem; font-weight: 700; color: var(--primary); line-height: 1; }
+  .stat-card .label { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: .9rem; font-weight: 600; transition: opacity .15s, transform .1s; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-sm { padding: 6px 12px; font-size: .82rem; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th { background: var(--bg); color: var(--muted); font-weight: 600; padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap; }
+  th:hover { color: var(--primary); }
+  th .sort-icon { margin-left: 4px; opacity: .5; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8faff; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: .75rem; font-weight: 600; }
+  .badge-completed { background: #dcfce7; color: #16a34a; }
+  .badge-pending { background: #fff7ed; color: #c2410c; }
+  .badge-ok { background: #eff6ff; color: #1d4ed8; }
+
+  /* Search */
+  .search-bar { width: 100%; padding: 9px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: .9rem; outline: none; margin-bottom: 14px; transition: border-color .15s; }
+  .search-bar:focus { border-color: var(--primary); }
+
+  /* Review card */
+  .review-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 32px 28px; text-align: center; }
+  .review-word { font-size: 2.4rem; font-weight: 700; color: var(--text); letter-spacing: .02em; }
+  .review-pos { display: inline-block; margin-top: 6px; background: #eef1ff; color: var(--primary); padding: 2px 10px; border-radius: 99px; font-size: .85rem; font-weight: 600; }
+  .review-meaning { font-size: 1.2rem; color: var(--muted); margin-top: 16px; }
+  .review-meta { font-size: .82rem; color: var(--muted); margin-top: 8px; }
+  .progress-bar-wrap { height: 6px; background: var(--border); border-radius: 99px; margin: 20px 0 10px; }
+  .progress-bar { height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s ease; }
+  .progress-label { font-size: .82rem; color: var(--muted); text-align: right; margin-bottom: 20px; }
+
+  /* Score buttons */
+  .score-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 24px; }
+  .score-btn { padding: 14px 6px; border: 2px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; transition: all .15s; font-weight: 700; font-size: 1.1rem; }
+  .score-btn:hover { transform: translateY(-2px); }
+  .score-btn[data-score="1"] { color: #ef4444; }
+  .score-btn[data-score="1"]:hover { border-color: #ef4444; background: #fef2f2; }
+  .score-btn[data-score="2"] { color: #f97316; }
+  .score-btn[data-score="2"]:hover { border-color: #f97316; background: #fff7ed; }
+  .score-btn[data-score="3"] { color: #eab308; }
+  .score-btn[data-score="3"]:hover { border-color: #eab308; background: #fefce8; }
+  .score-btn[data-score="4"] { color: #22c55e; }
+  .score-btn[data-score="4"]:hover { border-color: #22c55e; background: #f0fdf4; }
+  .score-btn[data-score="5"] { color: #4f6ef7; }
+  .score-btn[data-score="5"]:hover { border-color: #4f6ef7; background: #eef1ff; }
+  .score-btn .score-hint { display: block; font-size: .68rem; font-weight: 400; color: var(--muted); margin-top: 4px; }
+
+  /* Done screen */
+  .done-screen { text-align: center; padding: 48px 24px; }
+  .done-screen .icon { font-size: 4rem; }
+  .done-screen h2 { font-size: 1.8rem; margin: 16px 0 8px; }
+  .done-screen p { color: var(--muted); }
+
+  /* Add form */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: .85rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: .95rem; outline: none; transition: border-color .15s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 8px;
+    font-size: .88rem; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; z-index: 100; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Fam stars */
+  .fam { color: var(--warning); letter-spacing: 1px; }
+
+  @media (max-width: 520px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .score-grid { gap: 6px; }
+    .score-btn { padding: 10px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="inner">
+    <span class="logo">📚 單字複習</span>
+    <button onclick="showPage('dashboard')" id="nav-dashboard" class="active">首頁</button>
+    <button onclick="showPage('review')" id="nav-review">今日複習</button>
+    <button onclick="showPage('add')" id="nav-add">新增單字</button>
+  </div>
+</nav>
+
+<!-- ── Dashboard ── -->
+<div class="page active" id="page-dashboard">
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="num" id="stat-due">—</div>
+      <div class="label">今日到期</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-total">—</div>
+      <div class="label">總單字數</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-completed">—</div>
+      <div class="label">已完結</div>
+    </div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="showPage('review')">▶ 開始今日複習</button>
+    <button class="btn btn-outline" onclick="showPage('add')">＋ 新增單字</button>
+    <button class="btn btn-outline" id="btn-copy" onclick="copyTodayList()">⎘ 複製今日單字清單</button>
+  </div>
+
+  <div class="card">
+    <input class="search-bar" type="text" id="search-input" placeholder="搜尋單字或中文意思…" oninput="renderTable()">
+    <div class="table-wrap">
+      <table id="words-table">
+        <thead>
+          <tr>
+            <th onclick="sortBy('word')">單字 <span class="sort-icon" id="sort-word"></span></th>
+            <th onclick="sortBy('pos')">詞性 <span class="sort-icon" id="sort-pos"></span></th>
+            <th onclick="sortBy('meaning')">中文意思 <span class="sort-icon" id="sort-meaning"></span></th>
+            <th onclick="sortBy('familiarity')">熟悉度 <span class="sort-icon" id="sort-familiarity"></span></th>
+            <th onclick="sortBy('interval_days')">複習間隔 <span class="sort-icon" id="sort-interval_days"></span></th>
+            <th onclick="sortBy('next_review')">下次複習 <span class="sort-icon" id="sort-next_review"></span></th>
+            <th onclick="sortBy('completed')">狀態 <span class="sort-icon" id="sort-completed"></span></th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── Review ── -->
+<div class="page" id="page-review">
+  <div id="review-loading" style="text-align:center;padding:60px;color:var(--muted)">載入中…</div>
+  <div id="review-done" class="done-screen" style="display:none">
+    <div class="icon">🎉</div>
+    <h2>今日完成！</h2>
+    <p id="done-msg">太棒了，今天的單字都複習完了。</p>
+    <br>
+    <button class="btn btn-primary" onclick="showPage('dashboard')">回首頁</button>
+  </div>
+  <div id="review-main" style="display:none">
+    <div class="progress-bar-wrap"><div class="progress-bar" id="review-progress-bar"></div></div>
+    <div class="progress-label" id="review-progress-label"></div>
+    <div class="review-card">
+      <div class="review-word" id="rv-word"></div>
+      <span class="review-pos" id="rv-pos"></span>
+      <div class="review-meaning" id="rv-meaning"></div>
+      <div class="review-meta" id="rv-meta"></div>
+      <div class="score-grid">
+        <button class="score-btn" data-score="1" onclick="submitScore(1)">1<span class="score-hint">完全不記得</span></button>
+        <button class="score-btn" data-score="2" onclick="submitScore(2)">2<span class="score-hint">模糊記得</span></button>
+        <button class="score-btn" data-score="3" onclick="submitScore(3)">3<span class="score-hint">勉強記得</span></button>
+        <button class="score-btn" data-score="4" onclick="submitScore(4)">4<span class="score-hint">清楚記得</span></button>
+        <button class="score-btn" data-score="5" onclick="submitScore(5)">5<span class="score-hint">非常熟悉</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Word ── -->
+<div class="page" id="page-add">
+  <div class="card">
+    <h2 style="margin-bottom:20px;font-size:1.1rem">新增單字</h2>
+    <form onsubmit="addWord(event)">
+      <div class="form-group">
+        <label>英文單字 *</label>
+        <input type="text" id="add-word" placeholder="e.g. eloquent" required autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label>中文意思 *</label>
+        <input type="text" id="add-meaning" placeholder="e.g. 口才流利的" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>詞性</label>
+          <select id="add-pos">
+            <option value="">（未設定）</option>
+            <option value="N.">N. 名詞</option>
+            <option value="V.">V. 動詞</option>
+            <option value="Adj.">Adj. 形容詞</option>
+            <option value="Adv.">Adv. 副詞</option>
+            <option value="Prep.">Prep. 介系詞</option>
+            <option value="Conj.">Conj. 連接詞</option>
+            <option value="Phrase">Phrase 片語</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit">新增單字</button>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+let allWords = [];
+let sortKey = 'next_review';
+let sortAsc = true;
+let todayWords = [];
+let reviewIdx = 0;
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'review') loadReview();
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, duration = 2200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const [stats, words] = await Promise.all([
+    fetch(`${API}/api/stats`).then(r => r.json()),
+    fetch(`${API}/api/words`).then(r => r.json()),
+  ]);
+  document.getElementById('stat-due').textContent = stats.due_today;
+  document.getElementById('stat-total').textContent = stats.total;
+  document.getElementById('stat-completed').textContent = stats.completed;
+  allWords = words;
+  renderTable();
+}
+
+function famStars(n) {
+  return '★'.repeat(n) + '☆'.repeat(5 - n);
+}
+
+function renderTable() {
+  const q = document.getElementById('search-input').value.trim().toLowerCase();
+  let rows = allWords.filter(w =>
+    !q || w.word.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q)
+  );
+  rows.sort((a, b) => {
+    let va = a[sortKey], vb = b[sortKey];
+    if (typeof va === 'boolean') { va = va ? 1 : 0; vb = vb ? 1 : 0; }
+    if (typeof va === 'number') return sortAsc ? va - vb : vb - va;
+    return sortAsc ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+  });
+
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = rows.map(w => {
+    const status = w.completed
+      ? '<span class="badge badge-completed">已完結</span>'
+      : w.next_review <= today() ? '<span class="badge badge-pending">待複習</span>'
+      : '<span class="badge badge-ok">複習中</span>';
+    return `<tr>
+      <td><strong>${esc(w.word)}</strong></td>
+      <td style="color:var(--muted)">${esc(w.pos)}</td>
+      <td>${esc(w.meaning)}</td>
+      <td><span class="fam" title="${w.familiarity}/5">${famStars(w.familiarity)}</span></td>
+      <td style="color:var(--muted);text-align:center">${w.completed ? '✓' : w.interval_days + ' 天'}</td>
+      <td>${w.next_review || '—'}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join('');
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  document.querySelectorAll('.sort-icon').forEach(el => el.textContent = '');
+  document.getElementById('sort-' + key).textContent = sortAsc ? '▲' : '▼';
+  renderTable();
+}
+
+async function copyTodayList() {
+  const words = await fetch(`${API}/api/today`).then(r => r.json());
+  if (!words.length) { toast('今日沒有到期單字'); return; }
+
+  const ORDER = [1, 3, 7, 15, 30];
+  const groups = {};
+  words.forEach(w => {
+    const d = w.interval_days;
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(w);
+  });
+
+  const lines = [];
+  ORDER.forEach(d => {
+    if (!groups[d]) return;
+    lines.push(`=== Day ${d} ===`);
+    groups[d].forEach(w => {
+      lines.push(`${w.word} — ${w.meaning}（熟悉度 ${w.familiarity}，間隔 ${w.interval_days} 天）`);
+    });
+    lines.push('');
+  });
+
+  const text = lines.join('\n').trimEnd();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('已複製到剪貼簿！');
+  } catch {
+    prompt('請手動複製：', text);
+  }
+}
+
+// ── Review ───────────────────────────────────────────────────────────────────
+async function loadReview() {
+  document.getElementById('review-loading').style.display = 'block';
+  document.getElementById('review-main').style.display = 'none';
+  document.getElementById('review-done').style.display = 'none';
+
+  todayWords = await fetch(`${API}/api/today`).then(r => r.json());
+  reviewIdx = 0;
+
+  document.getElementById('review-loading').style.display = 'none';
+
+  if (todayWords.length === 0) {
+    document.getElementById('review-done').style.display = 'block';
+    document.getElementById('done-msg').textContent = '今天沒有到期單字，繼續保持！';
+    return;
+  }
+  document.getElementById('review-main').style.display = 'block';
+  showReviewCard();
+}
+
+function showReviewCard() {
+  if (reviewIdx >= todayWords.length) {
+    document.getElementById('review-main').style.display = 'none';
+    document.getElementById('review-done').style.display = 'block';
+    document.getElementById('done-msg').textContent = `太棒了，今天 ${todayWords.length} 個單字都複習完了！`;
+    return;
+  }
+  const w = todayWords[reviewIdx];
+  const total = todayWords.length;
+  const pct = (reviewIdx / total) * 100;
+
+  document.getElementById('review-progress-bar').style.width = pct + '%';
+  document.getElementById('review-progress-label').textContent = `${reviewIdx} / ${total}`;
+  document.getElementById('rv-word').textContent = w.word;
+  document.getElementById('rv-pos').textContent = w.pos || '—';
+  document.getElementById('rv-meaning').textContent = w.meaning;
+  document.getElementById('rv-meta').textContent =
+    `熟悉度：${famStars(w.familiarity)}　間隔：${w.interval_days} 天`;
+}
+
+async function submitScore(score) {
+  const w = todayWords[reviewIdx];
+  const res = await fetch(`${API}/api/review/${w.id}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ score }),
+  });
+  if (!res.ok) { toast('更新失敗，請重試'); return; }
+  const result = await res.json();
+  const msg = result.completed === 'true'
+    ? `🎊 「${w.word}」已完結！`
+    : `「${w.word}」下次複習：${result.next_review}`;
+  toast(msg);
+  reviewIdx++;
+  showReviewCard();
+}
+
+// ── Add Word ─────────────────────────────────────────────────────────────────
+async function addWord(e) {
+  e.preventDefault();
+  const word = document.getElementById('add-word').value.trim();
+  const meaning = document.getElementById('add-meaning').value.trim();
+  const pos = document.getElementById('add-pos').value;
+
+  const res = await fetch(`${API}/api/words`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ word, meaning, pos }),
+  });
+  if (!res.ok) { toast('新增失敗'); return; }
+  toast(`「${word}」已新增！`);
+  document.getElementById('add-word').value = '';
+  document.getElementById('add-meaning').value = '';
+  document.getElementById('add-pos').value = '';
+  document.getElementById('add-word').focus();
+}
+
+// ── Utils ────────────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().slice(0, 10); }
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>

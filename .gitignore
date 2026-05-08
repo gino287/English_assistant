@@ -1,0 +1,30 @@
+# 敏感設定（絕對不上傳）
+.env
+
+# 個人單字資料（含隱私，本機保留）
+words.csv
+words_backup*.csv
+
+# 原始 Excel
+*.xlsx
+~$*.xlsx
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 虛擬環境
+venv/
+env/
+.venv/
+
+# Claude Code
+.claude/
+
+# 系統
+.DS_Store
+Thumbs.db
+desktop.ini
